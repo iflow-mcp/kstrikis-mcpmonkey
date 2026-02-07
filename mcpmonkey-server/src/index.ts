@@ -142,10 +142,6 @@ server.tool(
 );
 
 // Add a tool to test WebSocket messaging
-const sendWebSocketMessageSchema = z.object({
-  message: z.string().describe("Message to send to all WebSocket clients"),
-});
-
 server.tool(
   "sendWebSocketMessage",
   "Send a message to all connected WebSocket clients",
@@ -195,8 +191,6 @@ server.tool(
 );
 
 // Add a tool to echo back the current server state
-const getServerInfoSchema = z.object({}); // Empty object for tools with no parameters
-
 server.tool(
   "getServerInfo",
   "Get information about the current server state",
@@ -360,68 +354,6 @@ server.tool(
   }
 );
 
-// --- Add a test resource ---
-server.resource(
-    "testResource",
-    "test://resource",
-    async () => {
-        const resourceContent = "This is the content of the test resource.";
-        log.info("testResource requested");
-        return {
-            contents: [{
-                text: resourceContent,
-                uri: "test://resource",
-                mimeType: "text/plain"
-            }]
-        };
-    }
-);
-
-// --- Add a test prompt ---
-const testPromptSchema = z.object({
-    name: z.string().describe("The name of the person to greet"),
-});
-
-server.prompt(
-    "greet",
-    "A simple greeting prompt",
-    { name: z.string().describe("The name of the person to greet") },
-    async ({ name }) => {
-        const greeting = `Hello, ${name}!`;
-        log.info("Prompt greet called");
-        return {
-            messages: [{
-                role: "user",
-                content: {
-                    type: "text",
-                    text: greeting
-                }
-            }]
-        };
-    }
-);
-
-// Add schema for style data
-const StyleDataSchema = z.object({
-  // Allow any properties, but validate the ones we know about
-  globalStyles: z.record(z.string()).optional(),
-  computedStyles: z.record(z.record(z.string())).optional(),
-  colorScheme: z.object({
-    backgroundColor: z.string().optional(),
-    textColor: z.string().optional(),
-    linkColor: z.string().optional()
-  }).optional(),
-  typography: z.object({
-    fontFamily: z.string().optional(),
-    fontSize: z.string().optional(),
-    lineHeight: z.string().optional()
-  }).optional(),
-  mediaQueries: z.array(z.object({
-    query: z.string(),
-    rules: z.array(z.string())
-  })).optional(),
-}).passthrough(); // Allow additional properties we haven't specified
-
 // Add a tool to get page styles from active tab
 server.tool(
   "getPageStyles",
@@ -460,15 +392,6 @@ server.tool(
 
       // Wait for and validate the response
       const result = await responsePromise;
-
-      try {
-        // Validate the style data structure
-        const validatedStyles = StyleDataSchema.parse(result);
-        log.info('Validated style data structure:', validatedStyles);
-      } catch (error) {
-        // Log validation issues but don't fail - the LLM can handle variations
-        log.warn('Style data validation warning (continuing anyway):', error);
-      }
 
       return {
         content: [
